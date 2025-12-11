@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sankey – Trasvasije de Partidos</title>
+
+<!-- D3 + D3 Sankey -->
+<script src="https://unpkg.com/d3@7"></script>
+<script src="https://unpkg.com/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
+
+<style>
+  :root {
+    --color-primary: #5E52F7;
+    --color-bg: #F7F7FB;
+    --color-text: #1A1A1A;
+    --font-base: 'Inter', sans-serif;
+  }
+
+  body {
+    margin: 0;
+    padding: 20px;
+    background: var(--color-bg);
+    font-family: var(--font-base);
+    color: var(--color-text);
+  }
+
+  h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 18px;
+  }
+
+  #sankey-container {
+    width: 100%;
+    max-width: 900px;
+    margin: auto;
+  }
+
+  .node rect {
+    fill: var(--color-primary);
+    rx: 6;
+    ry: 6;
+  }
+
+  .node text {
+    fill: var(--color-text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .link {
+    fill: none;
+    stroke-opacity: 0.35;
+  }
+
+  .link:hover {
+    stroke-opacity: 0.7;
+  }
+</style>
+</head>
+
+<body>
+<h2>Flujo de Trasvasije entre Partidos</h2>
+<div id="sankey-container"></div>
+
+<script>
+// Datos del ejemplo original
+const data = {
+  nodes: [
+    { name: "PPD" },
+    { name: "Centro Unido" },
+    { name: "UDI" },
+    { name: "RN" },
+    { name: "PDG" },
+    { name: "PNL" },
+    { name: "PR" }
+  ],
+  links: [
+    { source: "PPD",          target: "PDG", value: 1 },
+    { source: "Centro Unido", target: "PDG", value: 1 },
+    { source: "UDI",          target: "PDG", value: 2 },
+    { source: "RN",           target: "PNL", value: 2 },
+    { source: "UDI",          target: "PNL", value: 1 },
+    { source: "UDI",          target: "PR",  value: 1 },
+    { source: "RN",           target: "PR",  value: 1 }
+  ]
+};
+
+// Convertir nombres a índices
+const nameToIndex = Object.fromEntries(data.nodes.map((n, i) => [n.name, i]));
+const linksIndexed = data.links.map(l => ({
+  source: nameToIndex[l.source],
+  target: nameToIndex[l.target],
+  value: l.value
+}));
+
+const width = 900;
+const height = 500;
+
+const svg = d3.select("#sankey-container")
+  .append("svg")
+  .attr("width", "100%")
+  .attr("height", height);
+
+const sankey = d3.sankey()
+  .nodeWidth(14)
+  .nodePadding(20)
+  .extent([[0, 0], [width, height]]);
+
+const graph = sankey({ nodes: data.nodes.map(d => ({ ...d })), links: linksIndexed });
+
+// Gradiente para líneas
+const defs = svg.append("defs");
+
+const gradient = defs.append("linearGradient")
+  .attr("id", "link-gradient")
+  .attr("gradientUnits", "userSpaceOnUse");
+
+gradient.append("stop").attr("offset", "0%")  .attr("stop-color", "#5E52F7");
+gradient.append("stop").attr("offset", "100%").attr("stop-color", "#B8B2FF");
+
+// Enlaces
+svg.append("g")
+  .selectAll("path")
+  .data(graph.links)
+  .join("path")
+  .attr("class", "link")
+  .attr("d", d3.sankeyLinkHorizontal())
+  .attr("stroke", "url(#link-gradient)")
+  .attr("stroke-width", d => Math.max(1, d.width));
+
+// Nodos
+const node = svg.append("g")
+  .selectAll("g")
+  .data(graph.nodes)
+  .join("g")
+  .attr("class", "node");
+
+node.append("rect")
+  .attr("x", d => d.x0)
+  .attr("y", d => d.y0)
+  .attr("height", d => d.y1 - d.y0)
+  .attr("width", sankey.nodeWidth());
+
+node.append("text")
+  .attr("x", d => d.x0 - 6)
+  .attr("y", d => (d.y1 + d.y0) / 2)
+  .attr("dy", "0.35em")
+  .attr("text-anchor", "end")
+  .text(d => d.name)
+  .filter(d => d.x0 < width / 2)
+  .attr("x", d => d.x1 + 6)
+  .attr("text-anchor", "start");
+</script>
+</body>
+</html>
